@@ -851,8 +851,8 @@ def run_advanced_qaqc(stream_harvest, nc_files_dict, refresh):
     final_store = fs.get_mapper(nc_files_dict.get("final_bucket"))
     qaqc_store = fs.get_mapper(nc_files_dict.get("qaqc_bucket"))
 
-    # a store without .zmetadata is missing or half-written: rebuild it
-    if refresh or not fs.exists(f"{nc_files_dict.get('qaqc_bucket')}/.zmetadata"):
+    # a store without consolidated metadata is missing or half-written: rebuild it
+    if refresh or not is_zarr_ready(qaqc_store):
         mode = "w"
     else:
         mode = "a"

@@ -1,4 +1,5 @@
 import datetime
+import json
 import math
 
 import zarr
@@ -49,11 +50,12 @@ def get_logger():
 
 
 def is_zarr_ready(store):
-    # zarr format 2 consolidates to .zmetadata; format 3 to root zarr.json
-    meta = store.get("zarr.json") or store.get(".zmetadata")
-    if meta is None:
-        return False
-    return True
+    """Consolidated metadata is written last: .zmetadata (format 2) or consolidated_metadata in
+    root zarr.json (format 3, whose zarr.json exists from the first write)."""
+    if store.get(".zmetadata") is not None:
+        return True
+    meta = store.get("zarr.json")
+    return meta is not None and json.loads(meta).get("consolidated_metadata") is not None
 
 
 def preproc(ds):

@@ -24,8 +24,11 @@ name + "most recent" / "running now" and it will resolve the ID.
 
 Stores are structurally immutable during normal appends. A refresh
 (`refresh=True`) is the only sanctioned full rewrite. Diagnose a suspect store
-by reading `.zmetadata` (one S3 GET — sampling the time array over many big
-stores times out). Corruption fingerprints:
+by reading `.zmetadata` (format 2) or root `zarr.json` (format 3; consolidated
+metadata is its `consolidated_metadata` key) — one S3 GET; sampling the time
+array over many big stores times out. Format 3's `zarr.json` exists from the
+first write, so only `consolidated_metadata` marks a store complete
+(`is_zarr_ready`). Corruption fingerprints:
 
 - **Torn**: time-dimensioned arrays at DIFFERING lengths (some vars extended,
   others not). Cause: crashed mid-append — `to_zarr` writes vars one at a time
