@@ -22,10 +22,7 @@ from .utils import (
     _validate_dims,
     _download
 )
-# Output zarr format for newly created stores. Pinned to 2 so stores stay
-# readable by zarr-python 2 clients; zarr-python 3 would otherwise default to 3.
-# Flip to 3 and refresh every stream to migrate.
-ZARR_FORMAT = 2
+ZARR_FORMAT = 3
 
 
 def _update_time_coverage(store: fsspec.mapping.FSMap) -> None:
