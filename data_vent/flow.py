@@ -65,8 +65,6 @@ class FlowParameters(BaseModel):
     max_chunk: str = "100MB"
     export_da: bool = False
     gh_write_da: bool = False
-    overwrite_attrs: Optional[bool] = False
-    check_qartod: Optional[bool] = False
 
 
 @flow
@@ -79,8 +77,6 @@ def stream_ingest(
     target_bucket: str = f"s3://{DATA_BUCKET}",
     export_da: bool = True,
     gh_write_da: bool = True,
-    overwrite_attrs: Optional[bool] = False,
-    check_qartod: Optional[bool] = False,
 ):
     logger = get_run_logger()
 
@@ -93,8 +89,6 @@ def stream_ingest(
         max_chunk=max_chunk,
         export_da=export_da,
         gh_write_da=gh_write_da,
-        overwrite_attrs=overwrite_attrs,
-        check_qartod=check_qartod,
     )
 
     flow_dict = flow_params.model_dump()
@@ -156,8 +150,6 @@ def stream_ingest(
         stream_harvest,
         max_chunk,
         refresh,
-        overwrite_attrs,
-        check_qartod,
     )
 
     # Finalize data and transfer to final
@@ -197,9 +189,6 @@ def run_stream_ingest(
     # mostly legacy CAVA args
     export_da: Optional[bool] = True,
     gh_write_da: Optional[bool] = True,
-    # data validation args
-    overwrite_attrs: Optional[bool] = False,
-    check_qartod: Optional[bool] = False
 ):
     """
     Launches a data harvest for each specified OOI-RCA instrument streams
@@ -221,10 +210,6 @@ def run_stream_ingest(
             Relevant to CAVA frontend/API.
         gh_write_da (Optional[bool]): arg from legacy pipeline, controls the uploading of data availability
             to gihub. Relevant to CAVA frontend/API.
-        overwrite_attrs (Optional[bool]): if `True` overwrite both global and variable attributes in the 
-            existing zarr with those in the most recent data.
-        check_qartod (Optional[bool]): if `True` check for empty qartod data points and remove 
-            them from the dataset so they don't cause havoc downstream. Only on refresh.
 
     As configured, harvesters will output array data stored as .zarr files to the following s3 buckets:
 
@@ -248,8 +233,6 @@ def run_stream_ingest(
             "max_chunk": "100MB",
             "export_da": export_da,
             "gh_write_da": gh_write_da,
-            "overwrite_attrs": overwrite_attrs,
-            "check_qartod": check_qartod,
         }
 
         logger.info(f"Launching child flow: {run_name}")

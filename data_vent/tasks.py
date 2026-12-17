@@ -42,8 +42,7 @@ from data_vent.utils.parser import (
     setup_etl,
 )
 from data_vent.utils.validate import (
-    check_for_timestamp_duplicates, 
-    check_for_empty_qartod_vars
+    check_for_timestamp_duplicates,
 )
 from data_vent.utils.conn import get_s3_kwargs, check_zarr
 from data_vent.settings import harvest_settings
@@ -520,9 +519,7 @@ def data_processing(
     nc_files_dict, 
     stream_harvest, #configs stored here
     max_chunk, 
-    refresh, 
-    overwrite_attrs,
-    check_qartod,
+    refresh,
 ):
     logger = get_run_logger()
     stream = nc_files_dict.get("stream")
@@ -599,8 +596,6 @@ def data_processing(
                     # only check for duplicate timestamps during daily appends
                     if not refresh:
                         check_for_timestamp_duplicates(ds)
-                    if refresh and check_qartod:
-                        ds = check_for_empty_qartod_vars(ds)
 
                     logger.info("Finished preprocessing dataset.")
 
@@ -629,7 +624,7 @@ def data_processing(
                             succeed = True
                         else:
                             succeed = append_to_zarr(
-                                mod_ds, temp_store, enc, overwrite_attrs, logger=logger #TODO see what temp store and store are and how to impliment them for custom qartod
+                                mod_ds, temp_store, enc, logger=logger #TODO see what temp store and store are and how to impliment them for custom qartod
                             )
 
                         if succeed:
