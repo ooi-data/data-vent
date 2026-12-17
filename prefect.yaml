@@ -32,8 +32,9 @@ deployments:
     name: data-harvest-push-pool
     work_queue_name:
     job_variables: {}
-  schedule:
-  is_schedule_active: true
+  schedules:
+  - cron: "0 10 * * *"
+    timezone: UTC
 # launches processing for refresh requests once OOINet has them ready
 - name: refresh_sweeper
   entrypoint: data_vent/flow.py:refresh_sweeper
