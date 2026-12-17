@@ -39,6 +39,10 @@ deployments:
 - name: refresh_sweeper
   entrypoint: data_vent/flow.py:refresh_sweeper
   parameters: {}
+  # overlapping sweepers could launch the same stream twice
+  concurrency_limit:
+    limit: 1
+    collision_strategy: CANCEL_NEW
   work_pool:
     name: data-harvest-push-pool
     job_variables:
