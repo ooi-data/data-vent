@@ -1,4 +1,6 @@
 import os
+import time
+import aiohttp
 import zarr
 import numpy as np
 import xarray as xr
@@ -235,7 +237,14 @@ def _download(source_url: str, cache_location: str) -> str:
     except FileNotFoundError:
         pass
 
-    with fsspec.open(source_url, mode="rb") as source:
-        with fs.open(target_url, mode="wb") as target:
-            target.write(source.read())
-    return target_url
+    # OOINet's download host drops connections now and then (fsspec raises FileNotFoundError)
+    for attempt in range(5):
+        try:
+            with fsspec.open(source_url, mode="rb") as source:
+                with fs.open(target_url, mode="wb") as target:
+                    target.write(source.read())
+            return target_url
+        except (OSError, aiohttp.ClientError):
+            if attempt == 4:
+                raise
+            time.sleep(60 * 2**attempt)
