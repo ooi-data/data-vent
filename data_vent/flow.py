@@ -40,6 +40,7 @@ from data_vent.tasks import (
     finalize_data_stream,
     read_status_json,
     run_advanced_qaqc,
+    REFRESH_TIMEOUT,
 )
 
 from rca_data_tools.qaqc.utils import ecs_job_variables, load_site_calculations
@@ -273,7 +274,6 @@ def launch_stream_ingest(run_name: str, flow_params: Dict[str, Any], tags: Optio
 
 
 SWEEPER_TAG = "refresh-sweeper"
-REFRESH_TIMEOUT = datetime.timedelta(days=2)  # check_data's request timeout
 
 
 def _pending_refreshes() -> Dict[str, Dict[str, Any]]:
@@ -331,7 +331,7 @@ def _run_table(flow_run) -> str:
 def refresh_sweeper():
     """
     Hourly. For each stream with a refresh request out, launch its processing run (refresh=True)
-    once OOINet has the request ready, or once it passes the 2-day timeout so check_data settles
+    once OOINet has the request ready, or once it passes REFRESH_TIMEOUT so check_data settles
     it. Each request gets one automatic launch; if that run fails the sweeper ends Failed every
     hour until someone relaunches the refresh.
     """

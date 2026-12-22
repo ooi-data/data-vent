@@ -10,13 +10,12 @@ import dask
 import xarray as xr
 from xarray import coding
 
-import numcodecs
-from zarr.codecs import BloscCodec
 
 from rca_data_tools.qaqc.constants import MAX_COORD_SIZES
 from data_vent.exceptions import DimensionChangedError
 
 from .utils import (
+    blosc,
     _prepare_existing_zarr,
     _prepare_ds_to_append,
     _validate_dims,
@@ -285,12 +284,7 @@ def chunk_ds(
     existing_enc=None,
     apply=True,
 ):
-    # format 2 takes a numcodecs codec, format 3 takes a zarr codec
-    compress = (
-        numcodecs.Blosc(cname="zstd", clevel=3, shuffle=2)
-        if ZARR_FORMAT == 2
-        else BloscCodec(cname="zstd", clevel=3, shuffle="bitshuffle")
-    )
+    compress = blosc(ZARR_FORMAT)
 
     if existing_enc is not None and not isinstance(existing_enc, dict):
         raise ValueError("existing encoding only accepts dictionary!")

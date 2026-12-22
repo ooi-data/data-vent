@@ -8,6 +8,8 @@ import requests
 from loguru import logger
 import json
 import fsspec
+import numcodecs
+from zarr.codecs import BloscCodec
 from netCDF4 import default_fillvals
 from pathlib import Path
 from github import Github
@@ -107,6 +109,13 @@ def _validate_dims(ds_to_append, existing_zarr, append_dim):
     return dim_indexer, modify_zarr_dims, issue_dims
 
 
+def blosc(zarr_format):
+    """zstd Blosc: format 2 takes a numcodecs codec, format 3 a zarr codec."""
+    if zarr_format == 2:
+        return numcodecs.Blosc(cname="zstd", clevel=3, shuffle=numcodecs.Blosc.BITSHUFFLE)
+    return BloscCodec(cname="zstd", clevel=3, shuffle="bitshuffle")
+
+
 def _prepare_existing_zarr(store, ds_to_append, enc):
     existing_zarr = zarr.open_group(store, mode="a")
     for var_name, new_var in ds_to_append.variables.items():
@@ -133,7 +142,7 @@ def _prepare_existing_zarr(store, ds_to_append, enc):
                 chunks=enc[var_name]["chunks"],
                 dtype=enc[var_name]["dtype"],
                 fill_value=fill_value,
-                compressors=enc[var_name]["compressors"],
+                compressors=blosc(existing_zarr.metadata.zarr_format),
                 dimension_names=None if is_v2 else list(new_var.dims),
             )
 

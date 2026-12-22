@@ -74,14 +74,14 @@ instrument's `zarrFile` in `sitesDictionary.csv` plus `extra_streams` in
 
 Launch with `refresh=True` only. A refresh is pending while the status json has
 `data_check` set and `data_response` ending `refresh`
-(`HarvestStatus.refresh_pending`). Finalize, the 2-day request timeout, an empty
+(`HarvestStatus.refresh_pending`). Finalize, the request timeout (7 days refresh, 2 daily), an empty
 delivery and a missing response file all clear it.
 
 - Not pending: the run makes a new (forced) m2m request. Pending: it processes
   the outstanding request. `force_harvest=True` drops a pending request for a new one.
 - Not ready within `check_data`'s ~40 min: the run ends Completed. The hourly
   `refresh-sweeper` flow launches the processing run (tagged `refresh-sweeper`)
-  once m2m's `status_url` says ready, or after 2 days so `check_data` settles it.
+  once m2m's `status_url` says ready, or after 7 days so `check_data` settles it.
 - Each request gets one sweeper launch. If it fails, the sweeper ends Failed every
   hour until a human relaunches.
 - Appends skip a pending stream (`check_requested` returns `REFRESH_PENDING`); its

@@ -407,6 +407,11 @@ def get_request_response(stream_harvest: StreamHarvest, logger=None):
     return request_response
 
 
+# How long OOINet gets to build a request. Full-history refreshes of the dense streams can take days.
+DAILY_TIMEOUT = datetime.timedelta(days=2)
+REFRESH_TIMEOUT = datetime.timedelta(days=7)
+
+
 # TODO: Create state handler that update to request.yaml each time check_data is run
 def _retry_unless_terminal(task, task_run, state) -> bool:
     """Retry transient readiness failures, but not a decided timeout."""
@@ -447,7 +452,8 @@ def check_data(data_response, stream_harvest):
         result["request_dt"]
     )
 
-    if time_since_request < datetime.timedelta(days=2):
+    timeout = REFRESH_TIMEOUT if stream_harvest.harvest_options.refresh else DAILY_TIMEOUT
+    if time_since_request < timeout:
         logger.info(f"Data request time elapsed: {str(time_since_request)}")
         status_json.update(
             {
@@ -479,7 +485,7 @@ def check_data(data_response, stream_harvest):
         }
 
     message = (
-        f"Data request timeout reached. Has been waiting for more than 2 days. "
+        f"Data request timeout reached. Has been waiting for more than {timeout.days} days. "
         f"({str(time_since_request)}) | {status_url}"
     )
     # Clear data_check so the next run issues a fresh request instead of
