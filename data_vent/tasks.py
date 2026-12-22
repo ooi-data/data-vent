@@ -465,15 +465,17 @@ def check_data(data_response, stream_harvest):
         update_and_write_status(stream_harvest, status_json)
         raise DataNotReadyError
 
-    # Past the timeout OOI may still have published usable nc files, so check the
-    # catalog before giving up. Only the catalog read is guarded - a failure here
-    # must not be reported as the timeout itself.
+    # Past the timeout OOI may still have published usable nc files, so an append checks the
+    # catalog before giving up; the next append picks up from wherever they end. A refresh never
+    # does: the files are a partial series, and finalizing them would replace the full store.
+    # Only the catalog read is guarded - a failure here must not be reported as the timeout itself.
     datasets = []
-    try:
-        catalog_dict = parse_response_thredds(data_response)
-        datasets = filter_and_parse_datasets(catalog_dict)["datasets"]
-    except Exception:
-        logger.exception(f"Could not read the THREDDS catalog for this request | {status_url}")
+    if not stream_harvest.harvest_options.refresh:
+        try:
+            catalog_dict = parse_response_thredds(data_response)
+            datasets = filter_and_parse_datasets(catalog_dict)["datasets"]
+        except Exception:
+            logger.exception(f"Could not read the THREDDS catalog for this request | {status_url}")
 
     if datasets:
         logger.info("Data request timeout reached. But nc files are still available.")
@@ -488,8 +490,8 @@ def check_data(data_response, stream_harvest):
         f"Data request timeout reached. Has been waiting for more than {timeout.days} days. "
         f"({str(time_since_request)}) | {status_url}"
     )
-    # Clear data_check so the next run issues a fresh request instead of
-    # re-checking this one, which OOI may have dropped.
+    # Clear data_check so the next run issues a fresh request instead of re-checking this one,
+    # which OOI may have dropped. A timed-out refresh leaves the store untouched and appends resume.
     status_json.update({"status": "failed", "data_ready": False, "data_check": False})
     update_and_write_status(stream_harvest, status_json)
     logger.warning(message)

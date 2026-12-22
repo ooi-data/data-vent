@@ -48,6 +48,8 @@ Example scenario: `CE04OSPS-SF01B-4F-PCO2WA102-streamed-pco2w_a_sami_data_record
    - Ready in time: the run rewrites the zarr.
    - Not ready: the run ends `Completed` ("Refresh requested..."). The hourly `refresh-sweeper` flow launches the
      processing run once m2m has the request ready, or after 7 days, when the run settles the timeout.
+   - Not ready after 7 days: the run fails with `DataRequestTimeoutError` and drops the request. The zarr is
+     untouched, even if m2m published part of the series, and daily appends resume. Relaunch to request again.
    - Daily appends skip the stream until the refresh finalizes ("Refresh pending; skipping append"), then pick up
      from the refreshed end date.
 

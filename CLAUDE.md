@@ -84,6 +84,10 @@ delivery and a missing response file all clear it.
   once m2m's `status_url` says ready, or after 7 days so `check_data` settles it.
 - Each request gets one sweeper launch. If it fails, the sweeper ends Failed every
   hour until a human relaunches.
+- A refresh past `REFRESH_TIMEOUT` fails and clears without processing, even if m2m
+  published part of the series: a partial delivery finalized over the store would
+  replace the full history, and the next append would re-request it. Appends past
+  `DAILY_TIMEOUT` still process whatever files exist.
 - Appends skip a pending stream (`check_requested` returns `REFRESH_PENDING`); its
   start/end dates stay valid throughout.
 
