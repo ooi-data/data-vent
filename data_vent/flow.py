@@ -11,6 +11,7 @@ from prefect.client.schemas.filters import (
     DeploymentFilter,
     DeploymentFilterName,
     FlowRunFilter,
+    FlowRunFilterExpectedStartTime,
     FlowRunFilterStartTime,
     FlowRunFilterState,
     FlowRunFilterStateType,
@@ -224,7 +225,16 @@ def run_stream_ingest(
     streams = streams or HARVEST_STREAMS
     logger.info(f"Running {len(streams)} streams")
 
+    # a second run on a stream would re-process the same request into the same store
+    in_flight = set()
+    if run_in_cloud:
+        with get_client(sync_client=True) as client:
+            in_flight = {_run_table(r) for r in _in_flight_runs(client)}
+
     for run_name in streams:
+        if run_name in in_flight:
+            logger.warning(f"{run_name}: a stream_ingest run is in flight; skipping.")
+            continue
         flow_params = {
             "config": stream_config(run_name),
             "target_bucket": f"s3://{DATA_BUCKET}",
@@ -274,15 +284,34 @@ def _pending_refreshes() -> Dict[str, Dict[str, Any]]:
     return {table: s for table, s in statuses.items() if s.refresh_pending}
 
 
+def _in_flight_runs(client):
+    """stream_ingest runs in flight. Prefect keeps old orphaned Running/Pending records, so only
+    runs started in the last week or queued in the last day count."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    deployment = DeploymentFilter(name=DeploymentFilterName(any_=["stream_ingest"]))
+    running = client.read_flow_runs(
+        flow_run_filter=FlowRunFilter(
+            state=FlowRunFilterState(type=FlowRunFilterStateType(any_=[StateType.RUNNING, StateType.PAUSED])),
+            start_time=FlowRunFilterStartTime(after_=now - datetime.timedelta(days=7)),
+        ),
+        deployment_filter=deployment,
+        limit=200,
+    )
+    queued = client.read_flow_runs(
+        flow_run_filter=FlowRunFilter(
+            state=FlowRunFilterState(type=FlowRunFilterStateType(any_=[StateType.SCHEDULED, StateType.PENDING])),
+            expected_start_time=FlowRunFilterExpectedStartTime(after_=now - datetime.timedelta(days=1)),
+        ),
+        deployment_filter=deployment,
+        limit=200,
+    )
+    return running + queued
+
+
 def _stream_ingest_runs():
     """stream_ingest runs still in flight, and the sweeper's own launches from the last week."""
-    active_states = [StateType.SCHEDULED, StateType.PENDING, StateType.RUNNING, StateType.PAUSED]
     with get_client(sync_client=True) as client:
-        active = client.read_flow_runs(
-            flow_run_filter=FlowRunFilter(state=FlowRunFilterState(type=FlowRunFilterStateType(any_=active_states))),
-            deployment_filter=DeploymentFilter(name=DeploymentFilterName(any_=["stream_ingest"])),
-            limit=200,
-        )
+        active = _in_flight_runs(client)
         launched = client.read_flow_runs(
             flow_run_filter=FlowRunFilter(
                 tags=FlowRunFilterTags(all_=[SWEEPER_TAG]),
