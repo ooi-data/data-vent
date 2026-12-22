@@ -83,7 +83,13 @@ delivery and a missing response file all clear it.
   `refresh-sweeper` flow launches the processing run (tagged `refresh-sweeper`)
   once m2m's `status_url` says ready, or after 7 days so `check_data` settles it.
 - Each request gets one sweeper launch. If it fails, the sweeper ends Failed every
-  hour until a human relaunches.
+  hour until a human relaunches; appends stay skipped meanwhile. Fixing it is a
+  priority (the Prefect dashboard is checked daily). Relaunch with `refresh=True`
+  if the request's files are still on m2m (404 blips, corrupt downloads) — no new
+  m2m load; add `force_harvest=True` if the request is bad or expired.
+- The sweeper only looks back 7 days for its failed launches. A week after a
+  failure it relaunches the same request; a ready request doesn't time out, so
+  this reprocesses it, and a persistent failure repeats weekly.
 - A refresh past `REFRESH_TIMEOUT` fails and clears without processing, even if m2m
   published part of the series: a partial delivery finalized over the store would
   replace the full history, and the next append would re-request it. Appends past
